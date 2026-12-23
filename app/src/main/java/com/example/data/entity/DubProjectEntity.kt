@@ -13,6 +13,7 @@ data class DubProjectEntity(
     val offsetMs: Int = 0,
     val rollbackOnPause: Boolean = true,
     val duckingEnabled: Boolean = true,
-    val originalVolume: Float = 0.5f,
+    val originalVolume: Float = 0.8f,
+    val isOriginalMuted: Boolean = false,
     val createdAt: Long = System.currentTimeMillis()
 )
