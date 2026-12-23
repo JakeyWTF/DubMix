@@ -1,9 +1,12 @@
 package com.example.updates
 
+import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Environment
 import android.util.Log
+import android.widget.Toast
 import com.example.BuildConfig
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -43,6 +46,12 @@ data class RemoteCatalog(
         packs.firstOrNull { it.kind.equals(kindName, ignoreCase = true) }
 }
 
+data class GitHubReleaseAsset(
+    val name: String,
+    val downloadUrl: String,
+    val sizeBytes: Long
+)
+
 data class GitHubReleaseInfo(
     val hasRelease: Boolean,
     val tagName: String = "",
@@ -50,7 +59,8 @@ data class GitHubReleaseInfo(
     val releaseNotes: String = "",
     val htmlUrl: String = GitHubUpdateManager.RELEASES_PAGE_URL,
     val publishedAt: String = "",
-    val isNewerThanInstalled: Boolean = false
+    val isNewerThanInstalled: Boolean = false,
+    val apkAsset: GitHubReleaseAsset? = null
 )
 
 data class GitHubUpdateUiState(
@@ -162,6 +172,27 @@ object GitHubUpdateManager {
             val publishedAt = json.optString("published_at", "").take(10)
             val isNewer = tag.isNotEmpty() && compareVersions(cleanVer, BuildConfig.VERSION_NAME) > 0
 
+            // Parse release assets for APK file
+            val assetsArr = json.optJSONArray("assets")
+            var apkAsset: GitHubReleaseAsset? = null
+            if (assetsArr != null) {
+                for (i in 0 until assetsArr.length()) {
+                    val a = assetsArr.optJSONObject(i) ?: continue
+                    val name = a.optString("name", "").trim()
+                    val dlUrl = a.optString("browser_download_url", "").trim()
+                    val size = a.optLong("size", 0L)
+                    val contentType = a.optString("content_type", "").trim()
+                    if (name.endsWith(".apk", ignoreCase = true) ||
+                        contentType.equals("application/vnd.android.package-archive", ignoreCase = true)
+                    ) {
+                        if (isAllowedDownloadUrl(dlUrl)) {
+                            apkAsset = GitHubReleaseAsset(name = name, downloadUrl = dlUrl, sizeBytes = size)
+                            break
+                        }
+                    }
+                }
+            }
+
             GitHubReleaseInfo(
                 hasRelease = tag.isNotEmpty(),
                 tagName = tag,
@@ -169,10 +200,52 @@ object GitHubUpdateManager {
                 releaseNotes = notes,
                 htmlUrl = safeHtmlUrl,
                 publishedAt = publishedAt,
-                isNewerThanInstalled = isNewer
+                isNewerThanInstalled = isNewer,
+                apkAsset = apkAsset
             )
         } finally {
             try { conn?.disconnect() } catch (_: Exception) {}
+        }
+    }
+
+    /**
+     * Directly downloads the APK binary into public Downloads directory using system DownloadManager
+     * (with native download progress notification), and falls back to a direct download Intent.
+     */
+    fun downloadApk(context: Context, downloadUrl: String, fileName: String) {
+        if (downloadUrl.isBlank()) return
+        val safeName = if (fileName.endsWith(".apk", ignoreCase = true)) fileName else "$fileName.apk"
+        try {
+            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+            if (dm != null) {
+                val request = DownloadManager.Request(Uri.parse(downloadUrl)).apply {
+                    setTitle(safeName)
+                    setDescription("Загрузка обновления DubMix")
+                    setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, safeName)
+                    setMimeType("application/vnd.android.package-archive")
+                }
+                dm.enqueue(request)
+                Toast.makeText(
+                    context,
+                    "Загрузка началась: $safeName сохраняется в папку «Загрузки».",
+                    Toast.LENGTH_LONG
+                ).show()
+                return
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "DownloadManager enqueue failed: ${e.message}")
+        }
+
+        // Direct browser fallback: triggers direct file download
+        try {
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl)).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            Log.w(TAG, "Failed to start direct download intent: ${e.message}")
+            Toast.makeText(context, "Не удалось начать загрузку: ${e.message}", Toast.LENGTH_SHORT).show()
         }
     }
 

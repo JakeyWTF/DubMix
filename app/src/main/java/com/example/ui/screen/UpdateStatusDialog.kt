@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.example.subtitles.SubtitlePackStatus
+import com.example.ui.util.AppIcons
 import com.example.ui.util.Strings
 import com.example.updates.GitHubUpdateManager
 import com.example.updates.GitHubUpdateUiState
@@ -161,22 +162,66 @@ fun UpdateStatusDialog(
                         }
 
                         if (release != null && release.hasRelease) {
-                            OutlinedButton(
-                                onClick = { GitHubUpdateManager.openReleaseInBrowser(context, release.htmlUrl) },
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .heightIn(min = 48.dp)
-                                    .testTag("btn_upd_open_release")
-                            ) {
-                                Text(
-                                    text = if (release.isNewerThanInstalled) {
-                                        Strings.get("upd_open_release_download", currentLang)
-                                    } else {
-                                        Strings.get("upd_open_releases_page", currentLang)
+                            if (release.apkAsset != null) {
+                                val sizeStr = if (release.apkAsset.sizeBytes > 0) {
+                                    " (%.1f МБ)".format(release.apkAsset.sizeBytes / (1024f * 1024f))
+                                } else ""
+                                Button(
+                                    onClick = {
+                                        GitHubUpdateManager.downloadApk(
+                                            context = context,
+                                            downloadUrl = release.apkAsset.downloadUrl,
+                                            fileName = release.apkAsset.name
+                                        )
                                     },
-                                    fontSize = 12.sp,
-                                    maxLines = 1
-                                )
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = palette.accentCyan,
+                                        contentColor = Color.Black
+                                    ),
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(min = 48.dp)
+                                        .testTag("btn_upd_download_apk")
+                                ) {
+                                    Icon(
+                                        imageVector = AppIcons.Download,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(modifier = Modifier.width(6.dp))
+                                    Text(
+                                        text = "${Strings.get("upd_download_apk", currentLang)}$sizeStr",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1
+                                    )
+                                }
+                            } else {
+                                Column(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    if (release.isNewerThanInstalled) {
+                                        Text(
+                                            text = Strings.get("upd_no_apk_attached", currentLang),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = palette.accentRed
+                                        )
+                                    }
+                                    OutlinedButton(
+                                        onClick = { GitHubUpdateManager.openReleaseInBrowser(context, release.htmlUrl) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .heightIn(min = 48.dp)
+                                            .testTag("btn_upd_open_release")
+                                    ) {
+                                        Text(
+                                            text = Strings.get("upd_open_release_page", currentLang),
+                                            fontSize = 12.sp,
+                                            maxLines = 1
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
