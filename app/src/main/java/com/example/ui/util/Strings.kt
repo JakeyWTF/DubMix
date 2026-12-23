@@ -237,7 +237,25 @@ object Strings {
             "sub_import_done" to "Импортировано строк SRT: ",
             "sub_import_empty" to "В файле SRT не найдены субтитры.",
             "sub_cancelled" to "Операция отменена — память освобождена.",
-            "sub_step_label" to "Шаг"
+            "sub_step_label" to "Шаг",
+            "upd_title" to "Обновления (GitHub)",
+            "upd_release_section" to "Версия приложения",
+            "upd_catalog_section" to "Каталог моделей (catalog.json)",
+            "upd_checking" to "Проверка GitHub...",
+            "upd_not_checked" to "Нажмите «Проверить», чтобы проверить обновления.",
+            "upd_no_releases_yet" to "На GitHub пока нет опубликованных релизов.",
+            "upd_up_to_date" to "Установлена актуальная версия",
+            "upd_new_version" to "Доступна новая версия:",
+            "upd_open_release_download" to "Открыть релиз в браузере",
+            "upd_open_releases_page" to "Страница релизов",
+            "upd_catalog_builtin" to "Используется встроенный каталог",
+            "upd_catalog_missing" to "Удалённый каталог недоступен — работает встроенный",
+            "upd_modules_count" to "модуля",
+            "upd_pack_update_hint" to "Доступно обновление модулей — откройте «Субтитры».",
+            "upd_last_checked" to "Проверено:",
+            "upd_check_btn" to "Проверить",
+            "upd_error_prefix" to "Ошибка проверки",
+            "upd_update_module_btn" to "Обновить"
         ),
         "en" to mapOf(
             "app_title" to "DubMix",
@@ -470,7 +488,25 @@ object Strings {
             "sub_import_done" to "Imported SRT cues: ",
             "sub_import_empty" to "No subtitle cues found in SRT file.",
             "sub_cancelled" to "Cancelled — memory released.",
-            "sub_step_label" to "Step"
+            "sub_step_label" to "Step",
+            "upd_title" to "Updates (GitHub)",
+            "upd_release_section" to "App Version",
+            "upd_catalog_section" to "Models Catalog (catalog.json)",
+            "upd_checking" to "Checking GitHub...",
+            "upd_not_checked" to "Tap Check to look for updates.",
+            "upd_no_releases_yet" to "No published releases on GitHub yet.",
+            "upd_up_to_date" to "Up to date",
+            "upd_new_version" to "New version available:",
+            "upd_open_release_download" to "Open release in browser",
+            "upd_open_releases_page" to "Releases page",
+            "upd_catalog_builtin" to "Using built-in catalog",
+            "upd_catalog_missing" to "Remote catalog unavailable — using built-in",
+            "upd_modules_count" to "modules",
+            "upd_pack_update_hint" to "Module updates available — open Subtitles.",
+            "upd_last_checked" to "Last checked:",
+            "upd_check_btn" to "Check",
+            "upd_error_prefix" to "Check failed",
+            "upd_update_module_btn" to "Update"
         )
     )
 }

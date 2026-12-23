@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "2.0.0",
+  "updatedAt": "2026-12-23",
+  "noticeRu": "Мультиязычные офлайн-модули: Whisper Base (EN/JA/KO/DE/ZH/FR/ES/RU + Авто) и NLLB-200 (перевод на русский).",
+  "noticeEn": "Multilingual offline modules: Whisper Base (EN/JA/KO/DE/ZH/FR/ES/RU + Auto) and NLLB-200 (translate to Russian).",
+  "packs": [
+    {
+      "kind": "STT_WHISPER_BASE",
+      "version": "2.0.0",
+      "label": "Whisper Base (STT)",
+      "descriptionRu": "EN, JA, KO, DE, ZH, FR, ES, RU + Авто • ~132 МБ",
+      "descriptionEn": "EN, JA, KO, DE, ZH, FR, ES, RU + Auto • ~132 MB",
+      "files": [
+        {
+          "path": "encoder_model.onnx",
+          "url": "https://huggingface.co/Xenova/whisper-base/resolve/main/onnx/encoder_model.onnx",
+          "sizeBytes": 82474863,
+          "sha256": "f0bd7927234639c6e1f293cef18a210cee4e4aea93e200ebbe48e1d7acf6fdb1"
+        },
+        {
+          "path": "decoder_model_merged_int8.onnx",
+          "url": "https://huggingface.co/Xenova/whisper-base/resolve/main/onnx/decoder_model_merged_int8.onnx",
+          "sizeBytes": 53707761,
+          "sha256": "f936da4b81f487f8a742554aecc4b8e12ad6121f76d044027f72380139ae869c"
+        },
+        {
+          "path": "tokenizer.json",
+          "url": "https://huggingface.co/Xenova/whisper-base/resolve/main/tokenizer.json",
+          "sizeBytes": 2480466,
+          "sha256": "27fc476bfe7f17299480be2273fc0608e4d5a99aba2ab5dec5374b4482d1a566"
+        }
+      ]
+    },
+    {
+      "kind": "TRANSLATOR_NLLB",
+      "version": "2.0.0",
+      "label": "NLLB-200 (RU)",
+      "descriptionRu": "200 языков (вкл. JA/KO/DE/ZH) • ~867 МБ • 6+ ГБ ОЗУ",
+      "descriptionEn": "200 langs (incl. JA/KO/DE/ZH) • ~867 MB • 6+ GB RAM",
+      "files": [
+        {
+          "path": "encoder_model_int8.onnx",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/encoder_model_int8.onnx",
+          "sizeBytes": 415346576,
+          "sha256": "da9234723304e9f76216b67a43ede4fe65393cbf5942a7e4a84595782a4bc161"
+        },
+        {
+          "path": "decoder_model_merged_quantized.onnx",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/onnx/decoder_model_merged_quantized.onnx",
+          "sizeBytes": 475505771,
+          "sha256": "dd66608c2a4194e78f95548fa0e64f24302303698c5b09fa8e1f9e16ec00676b"
+        },
+        {
+          "path": "tokenizer.json",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/tokenizer.json",
+          "sizeBytes": 17331224,
+          "sha256": "8ac789ad7dabea44d41537822d48c516ba358374c51813e2cba78c006e150c94"
+        },
+        {
+          "path": "config.json",
+          "url": "https://huggingface.co/Xenova/nllb-200-distilled-600M/resolve/main/config.json",
+          "sizeBytes": 873,
+          "sha256": "52f035acb54ac80e5ef7fe78d6967f8ddf8e8799f078d1a92a2c8168d8ff4a20"
+        }
+      ]
+    }
+  ]
+}

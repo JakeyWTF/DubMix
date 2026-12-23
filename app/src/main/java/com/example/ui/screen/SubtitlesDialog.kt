@@ -225,11 +225,13 @@ fun SubtitlesDialog(
                     ModularPackCard(
                         title = Strings.get("sub_pack_stt_title", currentLang),
                         subtitle = if (sttReady) {
-                            "v${state.packStatus.sttVersion} • ${SubtitlePackManager.formatSizeMb(state.packStatus.sttBytes)}"
+                            val updSuffix = if (state.packStatus.sttUpdateAvailable) " → v${state.packStatus.sttRemoteVersion}" else ""
+                            "v${state.packStatus.sttVersion}$updSuffix • ${SubtitlePackManager.formatSizeMb(state.packStatus.sttBytes)}"
                         } else {
                             Strings.get("sub_pack_stt_desc", currentLang)
                         },
                         installed = sttReady,
+                        updateAvailable = state.packStatus.sttUpdateAvailable,
                         enabled = !busy,
                         palette = palette,
                         currentLang = currentLang,
@@ -242,11 +244,13 @@ fun SubtitlesDialog(
                     ModularPackCard(
                         title = Strings.get("sub_pack_tr_title", currentLang),
                         subtitle = if (trReady) {
-                            "v${state.packStatus.translatorVersion} • ${SubtitlePackManager.formatSizeMb(state.packStatus.translatorBytes)}"
+                            val updSuffix = if (state.packStatus.translatorUpdateAvailable) " → v${state.packStatus.translatorRemoteVersion}" else ""
+                            "v${state.packStatus.translatorVersion}$updSuffix • ${SubtitlePackManager.formatSizeMb(state.packStatus.translatorBytes)}"
                         } else {
                             Strings.get("sub_pack_tr_desc", currentLang)
                         },
                         installed = trReady,
+                        updateAvailable = state.packStatus.translatorUpdateAvailable,
                         enabled = !busy,
                         palette = palette,
                         currentLang = currentLang,
@@ -657,6 +661,7 @@ private fun ModularPackCard(
     title: String,
     subtitle: String,
     installed: Boolean,
+    updateAvailable: Boolean,
     enabled: Boolean,
     palette: StudioPalette,
     currentLang: String,
@@ -665,8 +670,16 @@ private fun ModularPackCard(
     onDownload: () -> Unit,
     onDelete: () -> Unit
 ) {
-    val bgColor = if (installed) palette.accentGreen.copy(alpha = 0.11f) else palette.trackSlot.copy(alpha = 0.65f)
-    val borderColor = if (installed) palette.accentGreen.copy(alpha = 0.45f) else palette.border
+    val bgColor = when {
+        updateAvailable -> Color(0xFFFF9500).copy(alpha = 0.12f)
+        installed -> palette.accentGreen.copy(alpha = 0.11f)
+        else -> palette.trackSlot.copy(alpha = 0.65f)
+    }
+    val borderColor = when {
+        updateAvailable -> Color(0xFFFF9500).copy(alpha = 0.5f)
+        installed -> palette.accentGreen.copy(alpha = 0.45f)
+        else -> palette.border
+    }
 
     Surface(
         color = bgColor,
@@ -708,6 +721,23 @@ private fun ModularPackCard(
                 )
             }
             if (installed) {
+                if (updateAvailable) {
+                    FilledTonalButton(
+                        onClick = onDownload,
+                        enabled = enabled,
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .testTag("${actionTag}_update")
+                    ) {
+                        Text(
+                            text = Strings.get("upd_update_module_btn", currentLang),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1
+                        )
+                    }
+                }
                 TextButton(
                     onClick = onDelete,
                     enabled = enabled,

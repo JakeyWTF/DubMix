@@ -10,10 +10,12 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -39,7 +41,10 @@ fun HomeScreen(
     val context = LocalContext.current
     val projects by viewModel.allProjects.collectAsState(initial = emptyList())
     val currentLang by viewModel.currentLanguage.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
+    val subtitleState by viewModel.subtitleState.collectAsState()
     var showNewProjectDialog by remember { mutableStateOf(false) }
+    var showUpdatesDialog by remember { mutableStateOf(false) }
     var newProjectTitle by remember { mutableStateOf("") }
     var selectedVideoUri by remember { mutableStateOf<Uri?>(null) }
     var isCreating by remember { mutableStateOf(false) }
@@ -79,6 +84,31 @@ fun HomeScreen(
                     )
                 },
                 actions = {
+                    val hasAnyUpdate = updateState.hasAppUpdate || subtitleState.packStatus.anyUpdateAvailable
+                    Box(contentAlignment = Alignment.Center) {
+                        IconButton(
+                            onClick = {
+                                showUpdatesDialog = true
+                                viewModel.checkGitHubUpdates(silent = false)
+                            },
+                            modifier = Modifier.testTag("home_updates_button")
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Refresh,
+                                contentDescription = Strings.get("upd_title", currentLang),
+                                tint = if (hasAnyUpdate) accentBlue else textPrimary
+                            )
+                        }
+                        if (hasAnyUpdate) {
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(top = 10.dp, end = 10.dp)
+                                    .size(8.dp)
+                                    .background(accentRed, CircleShape)
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = onThemeToggle,
                         modifier = Modifier.testTag("theme_toggle_button")
@@ -280,6 +310,17 @@ fun HomeScreen(
                             Text(Strings.get("cancel", currentLang))
                         }
                     }
+                )
+            }
+
+            if (showUpdatesDialog) {
+                UpdateStatusDialog(
+                    updateState = updateState,
+                    packStatus = subtitleState.packStatus,
+                    palette = studioPalette(isDarkTheme),
+                    currentLang = currentLang,
+                    onCheckNow = { viewModel.checkGitHubUpdates(silent = false) },
+                    onDismiss = { showUpdatesDialog = false }
                 )
             }
         }

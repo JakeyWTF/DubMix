@@ -57,13 +57,18 @@ data class SubtitlePackStatus(
     val sttInstalled: Boolean = false,
     val sttBytes: Long = 0L,
     val sttVersion: String = "",
+    val sttRemoteVersion: String = "",
+    val sttUpdateAvailable: Boolean = false,
     val translatorInstalled: Boolean = false,
     val translatorBytes: Long = 0L,
-    val translatorVersion: String = ""
+    val translatorVersion: String = "",
+    val translatorRemoteVersion: String = "",
+    val translatorUpdateAvailable: Boolean = false
 ) {
     val isInstalled: Boolean get() = sttInstalled && translatorInstalled
     val sttReady: Boolean get() = sttInstalled
     val translatorReady: Boolean get() = translatorInstalled
+    val anyUpdateAvailable: Boolean get() = sttUpdateAvailable || translatorUpdateAvailable
 }
 
 enum class SubtitlePipelineStage {

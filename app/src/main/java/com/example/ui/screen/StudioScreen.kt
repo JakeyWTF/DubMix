@@ -98,11 +98,13 @@ fun StudioScreen(
     val rvcState by viewModel.rvcState.collectAsState()
     val subtitleState by viewModel.subtitleState.collectAsState()
     val legacySubPackBytes by viewModel.legacySubPackBytes.collectAsState()
+    val updateState by viewModel.updateState.collectAsState()
 
     val palette = remember(isDarkTheme) { studioPalette(isDarkTheme) }
 
     var showMixerDialog by remember { mutableStateOf(false) }
     var showSubtitlesDialog by remember { mutableStateOf(false) }
+    var showUpdatesDialog by remember { mutableStateOf(false) }
     var actionDialogSegment by remember { mutableStateOf<DubSegmentEntity?>(null) }
     var rvcDialogSegment by remember { mutableStateOf<DubSegmentEntity?>(null) }
     var trimDialogSegment by remember { mutableStateOf<DubSegmentEntity?>(null) }
@@ -1077,6 +1079,11 @@ fun StudioScreen(
                 project = project!!,
                 currentLang = currentLang,
                 onLanguageChange = { newLang -> viewModel.setLanguage(newLang) },
+                onCheckUpdates = {
+                    showMixerDialog = false
+                    showUpdatesDialog = true
+                    viewModel.checkGitHubUpdates(silent = false)
+                },
                 onDismiss = { showMixerDialog = false },
                 onSave = { offset, rollback, ducking, volume ->
                     viewModel.updateProjectSettings(
@@ -1087,6 +1094,17 @@ fun StudioScreen(
                         isOriginalMuted = volume <= 0.005f
                     )
                 }
+            )
+        }
+
+        if (showUpdatesDialog) {
+            UpdateStatusDialog(
+                updateState = updateState,
+                packStatus = subtitleState.packStatus,
+                palette = palette,
+                currentLang = currentLang,
+                onCheckNow = { viewModel.checkGitHubUpdates(silent = false) },
+                onDismiss = { showUpdatesDialog = false }
             )
         }
 

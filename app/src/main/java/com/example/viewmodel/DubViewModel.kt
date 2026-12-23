@@ -42,6 +42,8 @@ import com.example.subtitles.SubtitleSourceLang
 import com.example.subtitles.SubtitleStore
 import com.example.subtitles.SubtitleUiState
 import com.example.ui.util.Strings
+import com.example.updates.GitHubUpdateManager
+import com.example.updates.GitHubUpdateUiState
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -119,6 +121,14 @@ class DubViewModel(application: Application) : AndroidViewModel(application) {
     val legacySubPackBytes: StateFlow<Long> = _legacySubPackBytes.asStateFlow()
     val subtitleState: StateFlow<SubtitleUiState> = _subtitleState.asStateFlow()
     private var subtitleJob: Job? = null
+
+    private val _updateState = MutableStateFlow(
+        GitHubUpdateUiState(
+            catalog = GitHubUpdateManager.loadCachedCatalog(application.applicationContext),
+            lastCheckedMs = GitHubUpdateManager.loadLastCheckedMs(application.applicationContext)
+        )
+    )
+    val updateState: StateFlow<GitHubUpdateUiState> = _updateState.asStateFlow()
 
     private val _currentProject = MutableStateFlow<DubProjectEntity?>(null)
     val currentProject: StateFlow<DubProjectEntity?> = _currentProject.asStateFlow()
@@ -250,6 +260,8 @@ class DubViewModel(application: Application) : AndroidViewModel(application) {
                 )
             }
         }
+        // Lightweight silent check against public GitHub catalog & releases
+        checkGitHubUpdates(silent = true)
     }
 
     fun setLanguage(lang: String) {
@@ -2000,6 +2012,60 @@ class DubViewModel(application: Application) : AndroidViewModel(application) {
             )
         }
         _legacySubPackBytes.value = SubtitlePackManager.getLegacyPackBytes(ctx)
+    }
+
+    fun checkGitHubUpdates(silent: Boolean = false) {
+        if (_updateState.value.isChecking) return
+        val ctx = getApplication<Application>().applicationContext
+        viewModelScope.launch {
+            _updateState.update {
+                it.copy(
+                    isChecking = true,
+                    catalogError = if (silent) it.catalogError else null,
+                    releaseError = if (silent) it.releaseError else null
+                )
+            }
+
+            var newCatalog = _updateState.value.catalog
+            var catErr: String? = null
+            try {
+                newCatalog = GitHubUpdateManager.fetchAndCacheCatalog(ctx)
+            } catch (e: Exception) {
+                if (!silent) {
+                    catErr = e.message ?: "нет сети"
+                }
+            }
+
+            var newRelease = _updateState.value.release
+            var relErr: String? = null
+            try {
+                newRelease = GitHubUpdateManager.fetchLatestRelease()
+            } catch (e: Exception) {
+                if (!silent) {
+                    relErr = e.message ?: "нет сети"
+                }
+            }
+
+            val now = System.currentTimeMillis()
+            if (catErr == null || relErr == null) {
+                GitHubUpdateManager.saveLastCheckedMs(ctx, now)
+            }
+
+            _updateState.update {
+                it.copy(
+                    isChecking = false,
+                    catalog = newCatalog,
+                    release = newRelease,
+                    lastCheckedMs = if (catErr == null || relErr == null) now else it.lastCheckedMs,
+                    catalogError = catErr,
+                    releaseError = relErr
+                )
+            }
+            // Re-evaluate installed packs against updated remote catalog versions
+            _subtitleState.update {
+                it.copy(packStatus = SubtitlePackManager.getPackStatus(ctx))
+            }
+        }
     }
 
     fun selectSubtitleSourceLang(lang: SubtitleSourceLang) {

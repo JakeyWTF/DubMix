@@ -14,6 +14,7 @@ fun MixerSettingsDialog(
     project: DubProjectEntity,
     currentLang: String,
     onLanguageChange: (String) -> Unit,
+    onCheckUpdates: (() -> Unit)? = null,
     onDismiss: () -> Unit,
     onSave: (offsetMs: Int, rollback: Boolean, ducking: Boolean, volume: Float) -> Unit
 ) {
@@ -109,6 +110,18 @@ fun MixerSettingsDialog(
                         onCheckedChange = { ducking = it },
                         modifier = Modifier.testTag("switch_ducking")
                     )
+                }
+
+                if (onCheckUpdates != null) {
+                    OutlinedButton(
+                        onClick = onCheckUpdates,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .testTag("btn_mixer_check_updates")
+                    ) {
+                        Text(Strings.get("upd_title", currentLang))
+                    }
                 }
             }
         },

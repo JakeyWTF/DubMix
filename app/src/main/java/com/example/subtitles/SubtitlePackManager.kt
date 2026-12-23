@@ -3,6 +3,7 @@ package com.example.subtitles
 import android.content.Context
 import android.os.StatFs
 import android.util.Log
+import com.example.updates.GitHubUpdateManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -98,14 +99,30 @@ object SubtitlePackManager {
         )
     )
 
-    private fun specsFor(kind: SubtitlePackKind): List<PackFileSpec> = when (kind) {
+    private fun defaultSpecsFor(kind: SubtitlePackKind): List<PackFileSpec> = when (kind) {
         SubtitlePackKind.STT_WHISPER_BASE -> WHISPER_BASE_FILES
         SubtitlePackKind.TRANSLATOR_NLLB -> NLLB_200_FILES
     }
 
-    private fun versionFor(kind: SubtitlePackKind): String = when (kind) {
+    private fun defaultVersionFor(kind: SubtitlePackKind): String = when (kind) {
         SubtitlePackKind.STT_WHISPER_BASE -> STT_PACK_VERSION
         SubtitlePackKind.TRANSLATOR_NLLB -> TR_PACK_VERSION
+    }
+
+    private fun activeSpecsFor(context: Context, kind: SubtitlePackKind): List<PackFileSpec> {
+        val remoteEntry = GitHubUpdateManager.loadCachedCatalog(context)?.findPack(kind.name)
+        return if (remoteEntry != null && remoteEntry.files.isNotEmpty()) {
+            remoteEntry.files.map { f ->
+                PackFileSpec(path = f.path, url = f.url, sizeBytes = f.sizeBytes, sha256 = f.sha256)
+            }
+        } else {
+            defaultSpecsFor(kind)
+        }
+    }
+
+    private fun activeVersionFor(context: Context, kind: SubtitlePackKind): String {
+        val remoteEntry = GitHubUpdateManager.loadCachedCatalog(context)?.findPack(kind.name)
+        return remoteEntry?.version?.takeIf { it.isNotBlank() } ?: defaultVersionFor(kind)
     }
 
     fun getPackDir(context: Context, kind: SubtitlePackKind): File =
@@ -131,21 +148,35 @@ object SubtitlePackManager {
     }
 
     fun getPackStatus(context: Context): SubtitlePackStatus {
+        val remoteCatalog = GitHubUpdateManager.loadCachedCatalog(context)
+
         val sttDir = getPackDir(context, SubtitlePackKind.STT_WHISPER_BASE)
-        val sttOk = isPackComplete(sttDir, WHISPER_BASE_FILES)
+        val sttManifestVer = readInstalledVersion(sttDir)
+        val sttOk = isInstalledFromManifest(sttDir, WHISPER_BASE_FILES)
         val sttBytes = if (sttOk) computeDirBytes(sttDir) else 0L
+        val sttRemoteVer = remoteCatalog?.findPack(SubtitlePackKind.STT_WHISPER_BASE.name)?.version.orEmpty()
+        val sttUpdate = sttOk && sttRemoteVer.isNotEmpty() &&
+            GitHubUpdateManager.compareVersions(sttRemoteVer, sttManifestVer.ifEmpty { STT_PACK_VERSION }) > 0
 
         val trDir = getPackDir(context, SubtitlePackKind.TRANSLATOR_NLLB)
-        val trOk = isPackComplete(trDir, NLLB_200_FILES)
+        val trManifestVer = readInstalledVersion(trDir)
+        val trOk = isInstalledFromManifest(trDir, NLLB_200_FILES)
         val trBytes = if (trOk) computeDirBytes(trDir) else 0L
+        val trRemoteVer = remoteCatalog?.findPack(SubtitlePackKind.TRANSLATOR_NLLB.name)?.version.orEmpty()
+        val trUpdate = trOk && trRemoteVer.isNotEmpty() &&
+            GitHubUpdateManager.compareVersions(trRemoteVer, trManifestVer.ifEmpty { TR_PACK_VERSION }) > 0
 
         return SubtitlePackStatus(
             sttInstalled = sttOk,
             sttBytes = sttBytes,
-            sttVersion = if (sttOk) STT_PACK_VERSION else "",
+            sttVersion = if (sttOk) sttManifestVer.ifEmpty { STT_PACK_VERSION } else "",
+            sttRemoteVersion = sttRemoteVer,
+            sttUpdateAvailable = sttUpdate,
             translatorInstalled = trOk,
             translatorBytes = trBytes,
-            translatorVersion = if (trOk) TR_PACK_VERSION else ""
+            translatorVersion = if (trOk) trManifestVer.ifEmpty { TR_PACK_VERSION } else "",
+            translatorRemoteVersion = trRemoteVer,
+            translatorUpdateAvailable = trUpdate
         )
     }
 
@@ -178,7 +209,8 @@ object SubtitlePackManager {
         kind: SubtitlePackKind,
         onProgress: (progress: Float, message: String) -> Unit
     ): SubtitlePackStatus = withContext(Dispatchers.IO) {
-        val specs = specsFor(kind)
+        val specs = activeSpecsFor(context, kind)
+        val targetVersion = activeVersionFor(context, kind)
         val packDir = getPackDir(context, kind)
         val stagingDir = File(context.filesDir, "${kind.dirName}_staging")
         val backupDir = File(context.filesDir, "${kind.dirName}_backup")
@@ -306,7 +338,7 @@ object SubtitlePackManager {
             // Write local manifest marker
             val manifest = JSONObject().apply {
                 put("kind", kind.name)
-                put("version", versionFor(kind))
+                put("version", targetVersion)
                 put("totalBytes", totalExpectedBytes)
                 val arr = JSONArray()
                 specs.forEach { s ->
@@ -366,13 +398,44 @@ object SubtitlePackManager {
         return String.format(Locale.US, "%.1f МБ", mb)
     }
 
-    private fun isPackComplete(dir: File, specs: List<PackFileSpec>): Boolean {
+    private fun readInstalledVersion(dir: File): String {
+        return try {
+            val manifest = File(dir, MANIFEST_FILE)
+            if (!manifest.exists() || manifest.length() <= 2L) return ""
+            JSONObject(manifest.readText(Charsets.UTF_8)).optString("version", "").trim()
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun isInstalledFromManifest(dir: File, fallbackSpecs: List<PackFileSpec>): Boolean {
         if (!dir.exists() || !dir.isDirectory) return false
         val manifest = File(dir, MANIFEST_FILE)
         if (!manifest.exists() || manifest.length() <= 2L) return false
-        return specs.all { spec ->
-            val f = File(dir, spec.path)
-            f.exists() && f.isFile && f.length() == spec.sizeBytes
+        return try {
+            val obj = JSONObject(manifest.readText(Charsets.UTF_8))
+            val filesArr = obj.optJSONArray("files")
+            if (filesArr != null && filesArr.length() > 0) {
+                for (i in 0 until filesArr.length()) {
+                    val fObj = filesArr.optJSONObject(i) ?: return false
+                    val path = fObj.optString("path", "")
+                    val size = fObj.optLong("sizeBytes", 0L)
+                    if (path.isEmpty() || size <= 0L) return false
+                    val f = File(dir, path)
+                    if (!f.exists() || !f.isFile || f.length() != size) return false
+                }
+                true
+            } else {
+                fallbackSpecs.all { spec ->
+                    val f = File(dir, spec.path)
+                    f.exists() && f.isFile && f.length() == spec.sizeBytes
+                }
+            }
+        } catch (_: Exception) {
+            fallbackSpecs.all { spec ->
+                val f = File(dir, spec.path)
+                f.exists() && f.isFile && f.length() == spec.sizeBytes
+            }
         }
     }
 
