@@ -38,6 +38,8 @@ jobs:
         run: yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
 
       - name: Build Debug APK
+        env:
+          RELEASE_VERSION: ${{ github.event.release.tag_name || github.ref_name }}
         run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Prepare APK binary

@@ -10,12 +10,18 @@ android {
   namespace = "com.example"
   compileSdk { version = release(37) { minorApiLevel = 0 } }
 
+  val envVersion = System.getenv("RELEASE_VERSION")
+    ?: System.getenv("GITHUB_REF_NAME")
+    ?: "1.5"
+  val autoVersionName = envVersion.trim().removePrefix("v").removePrefix("V").ifEmpty { "1.5" }
+  val autoVersionCode = (System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 5).coerceAtLeast(5)
+
   defaultConfig {
     applicationId = "com.aistudio.dubmix.studio"
     minSdk = 24
     targetSdk = 37
-    versionCode = 3
-    versionName = "1.2"
+    versionCode = autoVersionCode
+    versionName = autoVersionName
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     ndk {
