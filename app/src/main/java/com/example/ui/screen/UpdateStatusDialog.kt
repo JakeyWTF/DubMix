@@ -76,7 +76,7 @@ fun UpdateStatusDialog(
                             color = palette.textPrimary
                         )
                         Text(
-                            text = "DubMix v${updateState.installedVersionName} • GitHub",
+                            text = "DubMix v${updateState.installedVersionName}",
                             style = MaterialTheme.typography.labelSmall,
                             color = palette.textSecondary
                         )

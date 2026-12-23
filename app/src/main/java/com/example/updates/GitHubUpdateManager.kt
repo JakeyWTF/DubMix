@@ -146,7 +146,7 @@ object GitHubUpdateManager {
                 )
             }
             if (code !in 200..299) {
-                throw IllegalStateException("GitHub API returned HTTP $code")
+                throw IllegalStateException("Сервер обновлений вернул HTTP $code")
             }
             val body = readCappedUtf8(conn)
             val json = JSONObject(body)
@@ -213,10 +213,10 @@ object GitHubUpdateManager {
         val root = JSONObject(rawJson)
         val schema = root.optInt("schemaVersion", 0)
         if (schema != 1) {
-            throw IllegalArgumentException("Неподдерживаемая версия схемы catalog.json ($schema).")
+            throw IllegalArgumentException("Неподдерживаемый формат каталога ($schema).")
         }
         val catalogVersion = root.optString("catalogVersion", "").trim().ifEmpty {
-            throw IllegalArgumentException("В catalog.json отсутствует catalogVersion.")
+            throw IllegalArgumentException("В каталоге отсутствует номер версии.")
         }
         val updatedAt = root.optString("updatedAt", "").trim()
         val noticeRu = root.optString("noticeRu", "").trim()
